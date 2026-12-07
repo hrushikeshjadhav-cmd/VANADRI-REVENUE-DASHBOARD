@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Vanadri — Revenue Simulator</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --bg-parchment: #f6f2ea;
+      --bg-card: #fffdf9;
+      --bg-subtle: #ede7db;
+      --forest-deep: #1b382a;
+      --forest-mid: #2c5541;
+      --roast-amber: #8b4f24;
+      --roast-gold: #c47a3b;
+      --roast-soft: #f7ece1;
+      --ink-primary: #1a211d;
+      --ink-muted: #5b665f;
+      --border-hairline: #dfd7c8;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background-color: var(--bg-parchment);
+      color: var(--ink-primary);
+      line-height: 1.5;
+      padding: 24px;
+    }
+
+    .app-shell {
+      max-width: 1220px;
+      margin: 0 auto;
+    }
+
+    /* Top Header */
+    .header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      background: var(--forest-deep);
+      color: #f9f6f0;
+      padding: 22px 26px;
+      border-radius: 14px;
+      margin-bottom: 20px;
+      border: 1px solid #2b4e3d;
+    }
+
+    .brand-eyebrow {
+      font-size: 11px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: #d8be9e;
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+
+    .brand-title {
+      font-size: 24px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .brand-sub {
+      font-size: 13px;
+      color: #d5e0d9;
+      margin-top: 2px;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .btn-reset {
+      background: var(--roast-gold);
+      color: #ffffff;
+      border: none;
+      padding: 10px 18px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      letter-spacing: 0.02em;
+    }
+
+    .btn-reset:hover {
+      background: var(--roast-amber);
+    }
+
+    /* KPI Strip */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px;
+      margin-bottom: 20px;
+    }
+
+    .kpi-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-hairline);
+      border-radius: 12px;
+      padding: 16px 18px;
+    }
+
+    .kpi-label {
+      font-size: 12px;
+      color: var(--ink-muted);
+      font-weight: 600;
+      margin-bottom: 6px;
+    }
+
+    .kpi-value {
+      font-size: 24px;
+      font-weight: 700;
+      color: var(--forest-deep);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .kpi-meta {
+      margin-top: 6px;
+      font-size: 12px;
+      color: var(--ink-muted);
+    }
+
+    /* Main Simulator Grid */
+    .sim-grid {
+      display: grid;
+      grid-template-columns: 1.05fr 1fr;
+      gap: 18px;
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-hairline);
+      border-radius: 14px;
+      padding: 20px;
+    }
+
+    .card-title {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--forest-deep);
+      margin-bottom: 4px;
+    }
+
+    .card-desc {
+      font-size: 12.5px;
+      color: var(--ink-muted);
+      margin-bottom: 16px;
+    }
+
+    .control-group {
+      margin-bottom: 14px;
+    }
+
+    .control-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+      font-size: 13px;
+    }
+
+    .control-name {
+      font-weight: 600;
+      color: var(--ink-primary);
+    }
+
+    .control-val {
+      font-weight: 700;
+      color: var(--roast-amber);
+      font-variant-numeric: tabular-nums;
+      background: var(--roast-soft);
+      padding: 2px 8px;
+      border-radius: 6px;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--forest-mid);
+      cursor: pointer;
+    }
+
+    .range-bounds {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      color: var(--ink-muted);
+      margin-top: 2px;
+    }
+
+    .metrics-summary {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+      margin-top: 14px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border-hairline);
+    }
+
+    .mini-box {
+      background: var(--bg-subtle);
+      padding: 10px 12px;
+      border-radius: 10px;
+    }
+
+    .mini-label {
+      font-size: 11px;
+      color: var(--ink-muted);
+    }
+
+    .mini-num {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--forest-deep);
+      font-variant-numeric: tabular-nums;
+      margin-top: 2px;
+    }
+
+    .chart-wrap {
+      position: relative;
+      height: 360px;
+      width: 100%;
+    }
+
+    @media (max-width: 960px) {
+      .kpi-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .sim-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 600px) {
+      body {
+        padding: 12px;
+      }
+      .kpi-grid,
+      .metrics-summary {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="header">
+      <div>
+        <div class="brand-eyebrow">Vanadri</div>
+        <div class="brand-title">Revenue Simulator</div>
+        <div class="brand-sub">Set your parameters from zero to inspect margins, order economics, and total profit</div>
+      </div>
+      <div class="header-actions">
+        <button type="button" class="btn-reset" id="resetBtn">Reset</button>
+      </div>
+    </header>
+
+    <section class="kpi-grid">
+      <div class="kpi-card">
+        <div class="kpi-label">Net Margin / Packet</div>
+        <div class="kpi-value" id="kpiNetPack">₹0.00</div>
+        <div class="kpi-meta" id="kpiNetOrderSub">Net Profit / Order: ₹0.00</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Gross Margin / Packet (Pre-CAC)</div>
+        <div class="kpi-value" id="kpiGrossPack">₹0.00</div>
+        <div class="kpi-meta" id="kpiGpOrderSub">Gross Profit / Order: ₹0.00</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Total Revenue</div>
+        <div class="kpi-value" id="kpiTotalRev">₹0</div>
+        <div class="kpi-meta" id="kpiOrderAov">Order Value: ₹0.00</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Total Net Profit</div>
+        <div class="kpi-value" id="kpiTotalNet">₹0</div>
+        <div class="kpi-meta" id="kpiMktgSpend">Total CAC Spend: ₹0</div>
+      </div>
+    </section>
+
+    <section class="sim-grid">
+      <div class="card">
+        <div class="card-title">Parameters</div>
+        <div class="card-desc">Adjust CP, SP, average packets chosen per buyer, shipping/packaging, PG fee, CAC, and buyers.</div>
+
+        <div class="control-group">
+          <div class="control-top">
+            <span class="control-name">CP per Packet (COGS)</span>
+            <span class="control-val" id="valCp">₹0</span>
+          </div>
+          <input type="range" id="inputCp" min="0" max="2000" step="5" value="0" />
+          <div class="range-bounds"><span>₹0</span><span>₹2,000</span></div>
+        </div>
+
+        <div class="control-group">
+          <div class="control-top">
+            <span class="control-name">SP per Packet (Selling Price)</span>
+            <span class="control-val" id="valSp">₹0</span>
+          </div>
+          <input type="range" id="inputSp" min="0" max="2000" step="5" value="0" />
+          <div class="range-bounds"><span>₹0</span><span>₹2,000</span></div>
+        </div>
+
+        <div class="control-group">
+          <div class="control-top">
+            <span class="control-name">Avg Packets Chosen per Buyer</span>
+            <span class="control-val" id="valPacks">0.0</span>
+          </div>
+          <input type="range" id="inputPacks" min="0" max="6" step="0.1" value="0" />
+          <div class="range-bounds"><span>0.0</span><span>6.0 packets</span></div>
+        </div>
+
+        <div class="control-group">
+          <div class="control-top">
+            <span class="control-name">Shipping + Packaging per Order</span>
+            <span class="control-val" id="valShip">₹0</span>
+          </div>
+          <input type="range" id="inputShip" min="0" max="300" step="5" value="0" />
+          <div class="range-bounds"><span>₹0</span><span>₹300</span></div>
+        </div>
+
+        <div class="control-group">
+          <div class="control-top">
+            <span class="control-name">Payment Gateway Fee (%)</span>
+            <span class="control-val" id="valPg">0.0%</span>
+          </div>
+          <input type="range" id="inputPg" min="0" max="10" step="0.5" value="0" />
+          <div class="range-bounds"><span>0.0%</span><span>10.0%</span></div>
+        </div>
+
+        <div class="control-group">
+          <div class="control-top">
+            <span class="control-name">Blended CAC per Buyer</span>
+            <span class="control-val" id="valCac">₹0</span>
+          </div>
+          <input type="range" id="inputCac" min="0" max="1000" step="5" value="0" />
+          <div class="range-bounds"><span>₹0</span><span>₹1,000</span></div>
+        </div>
+
+        <div class="control-group">
+          <div class="control-top">
+            <span class="control-name">Target Buyers</span>
+            <span class="control-val" id="valBuyers">0</span>
+          </div>
+          <input type="range" id="inputBuyers" min="0" max="2000" step="50" value="0" />
+          <div class="range-bounds"><span>0</span><span>2,000 buyers</span></div>
+        </div>
+
+        <div class="metrics-summary">
+          <div class="mini-box">
+            <div class="mini-label">Order COGS</div>
+            <div class="mini-num" id="sumCogs">₹0.00</div>
+          </div>
+          <div class="mini-box">
+            <div class="mini-label">Ship + Pkg + PG</div>
+            <div class="mini-num" id="sumShipPg">₹0.00</div>
+          </div>
+          <div class="mini-box">
+            <div class="mini-label">Total Packets Sold</div>
+            <div class="mini-num" id="sumTotalPacks">0</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Per-Order Economics Breakdown</div>
+        <div class="card-desc">Order Value vs. COGS, Shipping + Packaging + PG Fee, CAC, and Net Profit</div>
+        <div class="chart-wrap">
+          <canvas id="unitChart"></canvas>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const els = {
+      cp: document.getElementById("inputCp"),
+      sp: document.getElementById("inputSp"),
+      packs: document.getElementById("inputPacks"),
+      ship: document.getElementById("inputShip"),
+      pg: document.getElementById("inputPg"),
+      cac: document.getElementById("inputCac"),
+      buyers: document.getElementById("inputBuyers"),
+      valCp: document.getElementById("valCp"),
+      valSp: document.getElementById("valSp"),
+      valPacks: document.getElementById("valPacks"),
+      valShip: document.getElementById("valShip"),
+      valPg: document.getElementById("valPg"),
+      valCac: document.getElementById("valCac"),
+      valBuyers: document.getElementById("valBuyers"),
+      kpiNetPack: document.getElementById("kpiNetPack"),
+      kpiNetOrderSub: document.getElementById("kpiNetOrderSub"),
+      kpiGrossPack: document.getElementById("kpiGrossPack"),
+      kpiGpOrderSub: document.getElementById("kpiGpOrderSub"),
+      kpiTotalRev: document.getElementById("kpiTotalRev"),
+      kpiOrderAov: document.getElementById("kpiOrderAov"),
+      kpiTotalNet: document.getElementById("kpiTotalNet"),
+      kpiMktgSpend: document.getElementById("kpiMktgSpend"),
+      sumCogs: document.getElementById("sumCogs"),
+      sumShipPg: document.getElementById("sumShipPg"),
+      sumTotalPacks: document.getElementById("sumTotalPacks"),
+      resetBtn: document.getElementById("resetBtn")
+    };
+
+    const fmtINR = (n) => "₹" + Number(n || 0).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const fmtINRInt = (n) => "₹" + Math.round(Number(n || 0)).toLocaleString("en-IN");
+
+    const ctx = document.getElementById("unitChart").getContext("2d");
+    const unitChart = new Chart(ctx, {
+      type: "bar",
+      data: {
+        labels: ["Order Value", "COGS (CP)", "Ship + Pkg + PG", "Blended CAC", "Net Profit"],
+        datasets: [{
+          label: "Amount (₹)",
+          data: [0, 0, 0, 0, 0],
+          backgroundColor: ["#1b382a", "#8b4f24", "#c47a3b", "#5b665f", "#2c5541"],
+          borderRadius: 6
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: { display: false }
+        },
+        scales: {
+          y: {
+            beginAtZero: true,
+            ticks: {
+              callback: (value) => "₹" + value
+            }
+          }
+        }
+      }
+    });
+
+    function recalculate() {
+      const cp = parseFloat(els.cp.value) || 0;
+      const sp = parseFloat(els.sp.value) || 0;
+      const packs = parseFloat(els.packs.value) || 0;
+      const ship = parseFloat(els.ship.value) || 0;
+      const pgPct = parseFloat(els.pg.value) || 0;
+      const cac = parseFloat(els.cac.value) || 0;
+      const buyers = parseInt(els.buyers.value, 10) || 0;
+
+      els.valCp.textContent = fmtINRInt(cp);
+      els.valSp.textContent = fmtINRInt(sp);
+      els.valPacks.textContent = packs.toFixed(1);
+      els.valShip.textContent = fmtINRInt(ship);
+      els.valPg.textContent = pgPct.toFixed(1) + "%";
+      els.valCac.textContent = fmtINRInt(cac);
+      els.valBuyers.textContent = buyers.toLocaleString("en-IN");
+
+      const orderRevenue = sp * packs;
+      const orderCogs = cp * packs;
+      const pgFee = orderRevenue * (pgPct / 100);
+      const shipAndPg = ship + pgFee;
+      const gpBeforeCac = orderRevenue - orderCogs - shipAndPg;
+      const grossMarginPerPack = packs > 0 ? gpBeforeCac / packs : 0;
+      const netProfitPerOrder = gpBeforeCac - cac;
+      const netMarginPerPack = packs > 0 ? netProfitPerOrder / packs : 0;
+
+      const totalRevenue = orderRevenue * buyers;
+      const totalMarketingSpend = cac * buyers;
+      const totalNetProfit = netProfitPerOrder * buyers;
+      const totalPacketsSold = Math.round(packs * buyers);
+
+      els.kpiNetPack.textContent = fmtINR(netMarginPerPack);
+      els.kpiNetOrderSub.textContent = "Net Profit / Order: " + fmtINR(netProfitPerOrder);
+      els.kpiGrossPack.textContent = fmtINR(grossMarginPerPack);
+      els.kpiGpOrderSub.textContent = "Gross Profit / Order: " + fmtINR(gpBeforeCac);
+      els.kpiTotalRev.textContent = fmtINRInt(totalRevenue);
+      els.kpiOrderAov.textContent = "Order Value: " + fmtINR(orderRevenue);
+      els.kpiTotalNet.textContent = fmtINRInt(totalNetProfit);
+      els.kpiMktgSpend.textContent = "Total CAC Spend: " + fmtINRInt(totalMarketingSpend);
+
+      els.sumCogs.textContent = fmtINR(orderCogs);
+      els.sumShipPg.textContent = fmtINR(shipAndPg);
+      els.sumTotalPacks.textContent = totalPacketsSold.toLocaleString("en-IN");
+
+      unitChart.data.datasets[0].data = [
+        Number(orderRevenue.toFixed(2)),
+        Number(orderCogs.toFixed(2)),
+        Number(shipAndPg.toFixed(2)),
+        Number(cac.toFixed(2)),
+        Number(netProfitPerOrder.toFixed(2))
+      ];
+      unitChart.update();
+    }
+
+    function resetAllToZero() {
+      els.cp.value = 0;
+      els.sp.value = 0;
+      els.packs.value = 0;
+      els.ship.value = 0;
+      els.pg.value = 0;
+      els.cac.value = 0;
+      els.buyers.value = 0;
+      recalculate();
+    }
+
+    [els.cp, els.sp, els.packs, els.ship, els.pg, els.cac, els.buyers].forEach((input) => {
+      input.addEventListener("input", recalculate);
+    });
+
+    els.resetBtn.addEventListener("click", resetAllToZero);
+    recalculate();
+  </script>
+</body>
+</html>
